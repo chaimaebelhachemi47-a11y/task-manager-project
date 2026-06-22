@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendar - Task Manager{% endblock %}
+
+{% block extra_head %}
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/main.min.css' rel='stylesheet' />
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js'></script>
+{% endblock %}
+
+{% block content %}
+<style>
+    .calendar-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem; animation: fadeIn 0.3s ease; }
+    
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; }
+    
+    .page-title { font-size: 1.6rem; font-weight: 800; }
+    
+    .view-tabs {
+        display: flex; gap: 0.3rem; background: #fff;
+        border-radius: 8px; padding: 0.25rem; border: 1px solid #E5E7EB;
+    }
+    
+    .dark-mode .view-tabs { background: #1A1A2E; border-color: #2D2D44; }
+    
+    .view-tab {
+        padding: 0.45rem 1rem; border-radius: 6px; border: none;
+        background: transparent; color: #6B7280;
+        font-size: 0.85rem; font-weight: 600; cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .view-tab.active { background: #7C3AED; color: #fff; }
+    
+    .view-tab:hover:not(.active) { background: rgba(124, 58, 237, 0.08); color: #7C3AED; }
+    
+    #calendarContainer {
+        background: #fff; border: 1px solid #E5E7EB;
+        border-radius: 12px; padding: 1rem;
+    }
+    
+    .dark-mode #calendarContainer { background: #1A1A2E; border-color: #2D2D44; }
+    
+    .fc {
+        --fc-border-color: #E5E7EB;
+        --fc-button-bg-color: #7C3AED;
+        --fc-button-border-color: #7C3AED;
+        --fc-button-hover-bg-color: #5B21B6;
+        --fc-button-hover-border-color: #5B21B6;
+        --fc-button-active-bg-color: #5B21B6;
+        --fc-today-bg-color: rgba(124, 58, 237, 0.08);
+        --fc-event-bg-color: #7C3AED;
+        --fc-event-border-color: #7C3AED;
+        --fc-neutral-bg-color: #F8F7FF;
+        font-family: inherit;
+    }
+    
+    .fc .fc-button { border-radius: 8px; padding: 0.4rem 0.8rem; font-size: 0.85rem; font-weight: 600; }
+    .fc .fc-toolbar-title { font-size: 1.2rem; font-weight: 700; }
+    .fc-theme-standard td, .fc-theme-standard th { border-color: #E5E7EB; }
+    .fc-daygrid-day-number { color: #1F2937; font-weight: 600; font-size: 0.85rem; }
+    .fc-col-header-cell-cushion { color: #6B7280; font-weight: 600; font-size: 0.8rem; }
+    .fc-event { border-radius: 4px; font-size: 0.8rem; padding: 1px 4px; cursor: pointer; transition: opacity 0.2s; }
+    .fc-event:hover { opacity: 0.85; }
+    .fc-event.completed { opacity: 0.5; text-decoration: line-through; }
+    
+    @media (max-width: 768px) {
+        .fc .fc-toolbar { flex-direction: column; gap: 0.5rem; }
+    }
+</style>
+
+<div class="calendar-page">
+    <div class="page-header">
+        <h1 class="page-title"><i class="ph ph-calendar" style="color:#7C3AED"></i> Calendar</h1>
+        <div class="view-tabs">
+            <button class="view-tab active" onclick="changeView('dayGridMonth', this)">Month</button>
+            <button class="view-tab" onclick="changeView('timeGridWeek', this)">Week</button>
+            <button class="view-tab" onclick="changeView('timeGridDay', this)">Day</button>
+        </div>
+    </div>
+    
+    <div id="calendarContainer">
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<script>
+const taskEvents = [
+    {% for task in tasks %}
+    {
+        id: '{{ task.id }}',
+        title: '{{ task.title | replace("'", "\\'") }}',
+        start: '{{ task.due_date.strftime("%Y-%m-%dT%H:%M:%S") if task.due_date else task.created_at.strftime("%Y-%m-%dT%H:%M:%S") }}',
+        allDay: {{ 'true' if not task.due_date else 'false' }},
+        color: '{{ task.get_priority_color() }}',
+        textColor: '#fff',
+        className: '{{ "completed" if task.is_completed else "" }}',
+        extendedProps: {
+            priority: '{{ task.priority }}',
+            completed: {{ 'true' if task.is_completed else 'false' }},
+            category: '{{ task.category.name if task.category else "" }}'
+        }
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+];
+
+let calendar;
+
+document.addEventListener('DOMContentLoaded', function() {
+    calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+        initialView: 'dayGridMonth',
+        headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+        events: taskEvents,
+        editable: true,
+        eventDrop: function(info) {
+            const dateStr = info.event.start.toISOString().slice(0, 16);
+            fetch(`/api/tasks/${info.event.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ due_date: dateStr })
+            })
+            .then(() => showToast('Task rescheduled!', 'success'))
+            .catch(() => { info.revert(); showToast('Error', 'error'); });
+        },
+        eventClick: function(info) {
+            editTask(parseInt(info.event.id));
+        },
+        height: 'auto',
+        firstDay: 1,
+    });
+    
+    calendar.render();
+});
+
+function changeView(viewName, btn) {
+    calendar.changeView(viewName);
+    document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+}
+</script>
+{% endblock %}

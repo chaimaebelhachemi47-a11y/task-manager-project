@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Task Manager{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Chart.js for dashboard charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Phosphor Icons (lightweight, modern) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% if current_user and current_user.theme_preference == 'dark' %}dark-mode{% endif %}">
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    {% if current_user %}
+    <!-- NAVBAR (Logged In) -->
+    <nav class="navbar animate-fade-in">
+        <a href="{{ url_for('dashboard') }}" class="navbar-brand">
+            <div class="logo-icon">
+                <i class="ph ph-check-square"></i>
+            </div>
+            Task Manager
+        </a>
+        <ul class="navbar-nav">
+            <li><a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="ph ph-house"></i> <span>Home</span>
+            </a></li>
+            <li><a href="{{ url_for('tasks') }}" class="{% if request.endpoint == 'tasks' %}active{% endif %}">
+                <i class="ph ph-list-checks"></i> <span>Tasks</span>
+            </a></li>
+            <li><a href="{{ url_for('calendar') }}" class="{% if request.endpoint == 'calendar' %}active{% endif %}">
+                <i class="ph ph-calendar"></i> <span>Calendar</span>
+            </a></li>
+            <li><a href="javascript:void(0)" onclick="openTaskModal()">
+                <i class="ph ph-plus-circle"></i> <span>Add Task</span>
+            </a></li>
+            <li><a href="{{ url_for('profile') }}" class="{% if request.endpoint == 'profile' %}active{% endif %}">
+                <i class="ph ph-user"></i> <span>Profile</span>
+            </a></li>
+            <li><a href="{{ url_for('logout') }}" class="logout">
+                <i class="ph ph-sign-out"></i> <span>Logout</span>
+            </a></li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    {% for category, message in messages %}
+                        showToast({{ message|tojson }}, {{ category|tojson }});
+                    {% endfor %}
+                });
+            </script>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Task Modal (Add/Edit) -->
+    {% if current_user %}
+    <div class="modal-overlay hidden" id="taskModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Add New Task</h3>
+                <button type="button" class="modal-close" onclick="closeTaskModal()">
+                    <i class="ph ph-x"></i>
+                </button>
+            </div>
+            <form id="taskForm" onsubmit="saveTask(event)">
+                <input type="hidden" id="taskId">
+                <div class="form-group">
+                    <label class="form-label">Title *</label>
+                    <input type="text" class="form-input" id="taskTitle" required placeholder="What needs to be done?">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-input" id="taskDescription" rows="2" placeholder="Add details..."></textarea>
+                </div>
+                <div class="form-group flex gap-2">
+                    <div style="flex:1">
+                        <label class="form-label">Priority</label>
+                        <select class="form-input" id="taskPriority">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+                    <div style="flex:1">
+                        <label class="form-label">Due Date</label>
+                        <input type="datetime-local" class="form-input" id="taskDueDate">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select class="form-input" id="taskCategory">
+                        <option value="">No Category</option>
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Subtasks (one per line)</label>
+                    <textarea class="form-input" id="taskSubtasks" rows="2" placeholder="- Buy milk&#10;- Call doctor"></textarea>
+                </div>
+                <div class="flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary flex-1">
+                        <i class="ph ph-check"></i> Save Task
+                    </button>
+                    <button type="button" class="btn" style="background: #F3F4F6; color: var(--text-secondary)" onclick="closeTaskModal()">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Site Footer -->
+    <footer class="site-footer">
+        <strong>Task Manager</strong> &copy; 2026 | Software Engineering Course Project
+    </footer>
+
+    <!-- Common JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+    {% if current_user %}
+    <!-- Notification System: poll for tasks due within 15 minutes -->
+    <script>
+    (function () {
+        var notifiedTasks = {};
+
+        function checkDueTasks() {
+            fetch('/api/tasks/due-soon')
+                .then(function (r) { return r.json(); })
+                .then(function (taskList) {
+                    taskList.forEach(function (task) {
+                        if (!notifiedTasks[task.id]) {
+                            var dueTime = new Date(task.due_date).getTime();
+                            var minsLeft = Math.max(0, Math.round((dueTime - Date.now()) / 60000));
+                            showToast('Reminder: "' + task.title + '" is due in ' + minsLeft + ' min!', 'warning');
+                            notifiedTasks[task.id] = true;
+                        }
+                    });
+                })
+                .catch(function () {
+                    // Network hiccup - just try again on the next interval.
+                });
+        }
+
+        checkDueTasks();
+        setInterval(checkDueTasks, 30000); // check every 30 seconds
+    })();
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

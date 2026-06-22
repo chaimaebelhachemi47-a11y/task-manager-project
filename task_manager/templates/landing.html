@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+
+{% block title %}Task Manager - Take Charge of Your Day{% endblock %}
+
+{% block content %}
+<style>
+    .landing-page { overflow-x: hidden; }
+    
+    .hero {
+        background: linear-gradient(135deg, #7C3AED 0%, #3B82F6 50%, #2563EB 100%);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        padding: 2rem;
+    }
+    
+    .hero-float-icon {
+        position: absolute;
+        font-size: 1.8rem;
+        opacity: 0.2;
+        color: #fff;
+        pointer-events: none;
+        animation: float 6s ease-in-out infinite;
+    }
+    .hero-float-icon:nth-child(1) { top: 15%; left: 10%; animation-duration: 7s; }
+    .hero-float-icon:nth-child(2) { top: 20%; right: 15%; animation-duration: 8s; animation-delay: -2s; }
+    .hero-float-icon:nth-child(3) { top: 50%; left: 8%; animation-duration: 6s; animation-delay: -3s; }
+    .hero-float-icon:nth-child(4) { bottom: 30%; right: 12%; animation-duration: 9s; animation-delay: -1s; }
+    .hero-float-icon:nth-child(5) { top: 35%; right: 8%; animation-duration: 7s; animation-delay: -4s; }
+    .hero-float-icon:nth-child(6) { bottom: 25%; left: 15%; animation-duration: 8s; animation-delay: -5s; }
+    
+    @keyframes float {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        25% { transform: translateY(-12px) rotate(3deg); }
+        50% { transform: translateY(-6px) rotate(-2deg); }
+        75% { transform: translateY(-18px) rotate(1deg); }
+    }
+    
+    .hero-badge {
+        color: rgba(255,255,255,0.85);
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin-bottom: 1.5rem;
+    }
+    
+    .hero-title {
+        color: #fff;
+        font-size: 3.5rem;
+        font-weight: 800;
+        text-align: center;
+        line-height: 1.2;
+        margin-bottom: 1rem;
+        text-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    
+    .hero-subtitle {
+        color: rgba(255,255,255,0.85);
+        font-size: 1.15rem;
+        text-align: center;
+        max-width: 500px;
+        margin-bottom: 2rem;
+    }
+    
+    .hero-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2.5rem;
+    }
+    
+    .hero-btn-login {
+        padding: 0.8rem 2.5rem;
+        background: #fff;
+        color: #7C3AED;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1rem;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+    .hero-btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+    
+    .hero-btn-signup {
+        padding: 0.8rem 2.5rem;
+        background: transparent;
+        color: #fff;
+        border: 2px solid rgba(255,255,255,0.5);
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+    .hero-btn-signup:hover { background: rgba(255,255,255,0.12); border-color: #fff; transform: translateY(-2px); }
+    
+    /* Feature tags instead of preview card */
+    .hero-tags {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .hero-tag {
+        background: rgba(255,255,255,0.12);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: #fff;
+        padding: 0.5rem 1.2rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    
+    .hero-tag i { font-size: 1rem; }
+    
+    /* Scroll indicator */
+    .scroll-indicator {
+        position: absolute;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%);
+        color: rgba(255,255,255,0.5);
+        animation: float 2s ease-in-out infinite;
+        cursor: pointer;
+    }
+    
+    /* Features Section */
+    .features-section { padding: 5rem 2rem; background: #F8F7FF; }
+    .section-header { text-align: center; margin-bottom: 3rem; }
+    .section-title { font-size: 2.2rem; font-weight: 800; color: #1F2937; margin-bottom: 0.5rem; }
+    .section-subtitle { color: #6B7280; font-size: 1.05rem; }
+    
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+    .feature-card {
+        background: #fff;
+        border: 1px solid #E5E7EB;
+        border-radius: 12px;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+    .feature-card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-color: #A78BFA; }
+    .feature-icon {
+        width: 56px; height: 56px;
+        background: linear-gradient(135deg, #A78BFA, #7C3AED);
+        border-radius: 14px;
+        display: flex;
+        align-items: center; justify-content: center;
+        margin: 0 auto 1rem;
+        color: #fff;
+        font-size: 1.5rem;
+    }
+    .feature-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.4rem; color: #1F2937; }
+    .feature-desc { font-size: 0.85rem; color: #6B7280; line-height: 1.5; }
+    
+    /* How It Works */
+    .how-section { padding: 5rem 2rem; background: linear-gradient(180deg, #F8F7FF 0%, #EDE9FE 100%); }
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; max-width: 900px; margin: 0 auto; }
+    .step-card { text-align: center; }
+    .step-number {
+        width: 48px; height: 48px; background: #7C3AED; color: #fff;
+        border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 1.2rem; margin: 0 auto 1rem;
+    }
+    .step-title { font-weight: 700; margin-bottom: 0.3rem; color: #1F2937; }
+    .step-desc { font-size: 0.85rem; color: #6B7280; }
+    
+    /* Landing footer */
+    .landing-footer {
+        background: #5B21B6;
+        color: rgba(255,255,255,0.7);
+        text-align: center;
+        padding: 1.5rem;
+        font-size: 0.85rem;
+    }
+    .landing-footer strong { color: #fff; }
+    
+    @media (max-width: 768px) {
+        .hero-title { font-size: 2.2rem; }
+        .features-grid { grid-template-columns: repeat(2, 1fr); }
+        .steps-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+        .hero-title { font-size: 1.8rem; }
+        .features-grid { grid-template-columns: 1fr; }
+        .steps-grid { grid-template-columns: 1fr; }
+        .hero-buttons { flex-direction: column; width: 100%; }
+        .hero-btn-login, .hero-btn-signup { width: 100%; text-align: center; }
+        .hero-tags { gap: 0.6rem; }
+    }
+</style>
+
+<div class="landing-page">
+    <!-- HERO SECTION -->
+    <section class="hero">
+        <div class="hero-float-icon"><i class="ph ph-check-circle"></i></div>
+        <div class="hero-float-icon"><i class="ph ph-calendar-check"></i></div>
+        <div class="hero-float-icon"><i class="ph ph-clock"></i></div>
+        <div class="hero-float-icon"><i class="ph ph-star"></i></div>
+        <div class="hero-float-icon"><i class="ph ph-trophy"></i></div>
+        <div class="hero-float-icon"><i class="ph ph-lightning"></i></div>
+        
+        <div class="hero-badge">TASK MANAGER</div>
+        <h1 class="hero-title">Ready to take charge<br>of your day?</h1>
+        <p class="hero-subtitle">Plan your tasks, set priorities, and stay on top of every deadline.</p>
+        
+        <div class="hero-buttons">
+            <a href="{{ url_for('login') }}" class="hero-btn-login">Log In</a>
+            <a href="{{ url_for('register') }}" class="hero-btn-signup">Create Account</a>
+        </div>
+        
+        <!-- Feature tags instead of preview card -->
+        <div class="hero-tags">
+            <div class="hero-tag"><i class="ph ph-check-circle"></i> Free to Use</div>
+            <div class="hero-tag"><i class="ph ph-calendar"></i> Calendar View</div>
+            <div class="hero-tag"><i class="ph ph-chart-bar"></i> Track Progress</div>
+        </div>
+        
+        <div class="scroll-indicator" onclick="document.querySelector('.features-section').scrollIntoView({behavior:'smooth'})">
+            <i class="ph ph-caret-down" style="font-size:1.5rem"></i>
+        </div>
+    </section>
+    
+    <!-- FEATURES SECTION -->
+    <section class="features-section">
+        <div class="section-header">
+            <h2 class="section-title">Why You'll Love It</h2>
+            <p class="section-subtitle">Everything you need to stay organized and productive</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="ph ph-list-checks"></i></div>
+                <h3 class="feature-title">Task Organization</h3>
+                <p class="feature-desc">Create, categorize, and prioritize your tasks with an intuitive interface.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="ph ph-calendar"></i></div>
+                <h3 class="feature-title">Calendar Views</h3>
+                <p class="feature-desc">Visualize your schedule in monthly, weekly, or daily views with drag-and-drop.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="ph ph-bell"></i></div>
+                <h3 class="feature-title">Smart Reminders</h3>
+                <p class="feature-desc">Never miss a deadline with automatic reminders before due time.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="ph ph-chart-bar"></i></div>
+                <h3 class="feature-title">Progress Tracking</h3>
+                <p class="feature-desc">Monitor your productivity with beautiful charts and statistics.</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- HOW IT WORKS -->
+    <section class="how-section">
+        <div class="section-header">
+            <h2 class="section-title">How It Works</h2>
+            <p class="section-subtitle">Get started in four simple steps</p>
+        </div>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <h3 class="step-title">Create Account</h3>
+                <p class="step-desc">Sign up in seconds with your email and password.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <h3 class="step-title">Add Your Tasks</h3>
+                <p class="step-desc">Create tasks with priorities, deadlines, and categories.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <h3 class="step-title">Track on Calendar</h3>
+                <p class="step-desc">View and manage tasks on the interactive calendar.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">4</div>
+                <h3 class="step-title">Get Things Done</h3>
+                <p class="step-desc">Complete tasks and watch your progress grow.</p>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,635 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Task Manager{% endblock %}
+
+{% block content %}
+<style>
+    .dashboard { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+
+    .motivation-card {
+        background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 60%, #3B82F6 100%);
+        border-radius: 12px;
+        padding: 1.8rem 2rem;
+        color: #fff;
+        position: relative;
+        overflow: hidden;
+        animation: fadeInUp 0.5s ease forwards;
+    }
+
+    .motivation-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        opacity: 0.7;
+        margin-bottom: 0.8rem;
+    }
+
+    .motivation-content { min-height: 80px; }
+
+    .motivation-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; }
+
+    .motivation-title .zh {
+        font-size: 1rem;
+        opacity: 0.85;
+        font-weight: 500;
+        margin-left: 0.5rem;
+    }
+
+    .motivation-tips { list-style: none; padding: 0; }
+
+    .motivation-tips li {
+        padding: 0.25rem 0;
+        font-size: 0.85rem;
+        opacity: 0.9;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .motivation-tips li i { font-size: 0.7rem; opacity: 0.7; }
+
+    .motivation-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .motivation-arrows { display: flex; gap: 0.5rem; }
+
+    .motivation-arrow {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid rgba(255,255,255,0.3);
+        background: rgba(255,255,255,0.1);
+        color: #fff;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+
+    .motivation-arrow:hover { background: rgba(255,255,255,0.2); }
+
+    .motivation-dots { display: flex; gap: 6px; }
+
+    .motivation-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.3);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .motivation-dot.active { background: #fff; width: 20px; border-radius: 4px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
+
+    .stat-card {
+        background: #fff;
+        border: 1px solid #E5E7EB;
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    .dark-mode .stat-card {
+        background: #1A1A2E;
+        border-color: #2D2D44;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+    }
+
+    .stat-value { font-size: 2rem; font-weight: 800; margin-bottom: 0.3rem; }
+
+    .stat-value.purple { color: #7C3AED; }
+    .stat-value.orange { color: #F59E0B; }
+    .stat-value.green { color: #10B981; }
+    .stat-value.blue { color: #3B82F6; }
+
+    .stat-label { font-size: 0.85rem; color: #6B7280; font-weight: 500; }
+
+    .progress-section {
+        animation: fadeInUp 0.5s ease forwards;
+        animation-delay: 0.1s;
+        opacity: 0;
+    }
+
+    .progress-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .progress-text { font-size: 0.85rem; color: #6B7280; }
+
+    .two-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+
+    .card {
+        background: #fff;
+        border: 1px solid #E5E7EB;
+        border-radius: 12px;
+        padding: 1.5rem;
+    }
+
+    .dark-mode .card {
+        background: #1A1A2E;
+        border-color: #2D2D44;
+    }
+
+    .section-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+
+    .section-title-sm { font-size: 1.1rem; font-weight: 700; }
+
+    .section-link { font-size: 0.85rem; color: #7C3AED; font-weight: 600; }
+
+    .task-list-compact { max-height: 300px; overflow-y: auto; }
+
+    .task-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 1.2rem;
+        background: #fff;
+        border: 1px solid #E5E7EB;
+        border-radius: 12px;
+        margin-bottom: 0.6rem;
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.4s ease forwards;
+    }
+
+    .dark-mode .task-item {
+        background: #1A1A2E;
+        border-color: #2D2D44;
+    }
+
+    .task-item:hover { border-color: #A78BFA; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+
+    .task-item.completed { opacity: 0.65; }
+
+    .task-item.completed .task-title {
+        text-decoration: line-through;
+        color: #9CA3AF;
+    }
+
+    .task-checkbox {
+        width: 22px;
+        height: 22px;
+        border: 2px solid #E5E7EB;
+        border-radius: 6px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        flex-shrink: 0;
+    }
+
+    .task-checkbox:hover { border-color: #7C3AED; }
+
+    .task-checkbox.checked {
+        background: #10B981;
+        border-color: #10B981;
+        color: #fff;
+    }
+
+    .task-content { flex: 1; min-width: 0; }
+
+    .task-title {
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 0.2rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .task-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.8rem;
+        color: #6B7280;
+    }
+
+    .badge { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+    .badge-high { background: #FEE2E2; color: #DC2626; }
+    .badge-medium { background: #FEF3C7; color: #D97706; }
+    .badge-low { background: #D1FAE5; color: #059669; }
+
+    .empty-state { text-align: center; padding: 2rem; color: #9CA3AF; }
+    .empty-state i { font-size: 2.5rem; margin-bottom: 0.5rem; display: block; }
+
+    .activity-list { max-height: 300px; overflow-y: auto; }
+
+    .activity-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.8rem;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid #E5E7EB;
+        animation: fadeInUp 0.3s ease forwards;
+    }
+
+    .dark-mode .activity-item { border-color: #2D2D44; }
+
+    .activity-item:last-child { border-bottom: none; }
+
+    .activity-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+
+    .activity-icon.done { background: #D1FAE5; color: #059669; }
+    .activity-icon.created { background: #DBEAFE; color: #2563EB; }
+
+    .activity-content { flex: 1; min-width: 0; }
+
+    .activity-text { font-size: 0.85rem; color: #1F2937; }
+    .dark-mode .activity-text { color: #F3F4F6; }
+
+    .activity-time { font-size: 0.75rem; color: #9CA3AF; }
+
+    .deadline-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.8rem;
+        border-radius: 8px;
+        background: #F8F7FF;
+        margin-bottom: 0.5rem;
+        transition: all 0.3s ease;
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .dark-mode .deadline-item { background: #252540; }
+
+    .deadline-item:hover { background: #EDE9FE; }
+
+    .deadline-date { text-align: center; min-width: 48px; }
+
+    .deadline-day { font-size: 1.3rem; font-weight: 800; color: #7C3AED; line-height: 1; }
+
+    .deadline-month { font-size: 0.7rem; color: #6B7280; text-transform: uppercase; }
+
+    .deadline-info { flex: 1; min-width: 0; }
+
+    .deadline-title { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .deadline-meta { font-size: 0.75rem; color: #9CA3AF; }
+
+    .chart-container { position: relative; height: 220px; }
+
+    .donut-container { display: flex; align-items: center; gap: 1.5rem; }
+
+    .donut-legend { flex: 1; }
+
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; font-size: 0.85rem; }
+
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+    .quick-add-form { display: flex; gap: 0.6rem; align-items: flex-end; }
+
+    .quick-add-form .form-group { margin-bottom: 0; flex: 1; }
+
+    .quick-add-form .form-input { padding: 0.55rem 0.8rem; font-size: 0.9rem; }
+
+    @media (max-width: 768px) {
+        .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        .two-col-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+        .stat-value { font-size: 1.5rem; }
+        .quick-add-form { flex-direction: column; align-items: stretch; }
+    }
+</style>
+
+<div class="dashboard">
+    <!-- ROW 1: Motivation Card -->
+    <div class="motivation-card">
+        <div class="motivation-label">Daily Motivation / 每日激励</div>
+        <div class="motivation-content" id="motivationContent"></div>
+        <div class="motivation-nav">
+            <div class="motivation-arrows">
+                <button class="motivation-arrow" onclick="prevSlide()"><i class="ph ph-caret-left"></i></button>
+                <button class="motivation-arrow" onclick="nextSlide()"><i class="ph ph-caret-right"></i></button>
+            </div>
+            <div class="motivation-dots" id="motivationDots"></div>
+        </div>
+    </div>
+
+    <!-- ROW 2: Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.1s; opacity:0;">
+            <div class="stat-value purple">{{ stats.total }}</div>
+            <div class="stat-label">Total Tasks</div>
+        </div>
+        <div class="stat-card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.2s; opacity:0;">
+            <div class="stat-value orange">{{ stats.pending }}</div>
+            <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.3s; opacity:0;">
+            <div class="stat-value green">{{ stats.completed }}</div>
+            <div class="stat-label">Completed</div>
+        </div>
+        <div class="stat-card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.4s; opacity:0;">
+            <div class="stat-value blue">{{ stats.progress }}%</div>
+            <div class="stat-label">Progress</div>
+        </div>
+    </div>
+
+    <!-- ROW 3: Overall Progress -->
+    <div class="card progress-section">
+        <div class="progress-header">
+            <span style="font-weight:700">Overall Progress</span>
+            <span class="progress-text">{{ stats.completed }} / {{ stats.total }} tasks done</span>
+        </div>
+        <div style="width:100%; height:8px; background:#E5E7EB; border-radius:4px; overflow:hidden;">
+            <div style="height:100%; width:{{ stats.progress }}%; background:linear-gradient(90deg, #7C3AED, #3B82F6); border-radius:4px; transition:width 0.8s ease;"></div>
+        </div>
+    </div>
+
+    <!-- ROW 4: Today's Tasks + Activity -->
+    <div class="two-col-grid">
+        <div class="card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.2s; opacity:0;">
+            <div class="section-header-row">
+                <h3 class="section-title-sm"><i class="ph ph-sun" style="color:#F59E0B"></i> Due Today</h3>
+                <a href="{{ url_for('tasks') }}" class="section-link">View All <i class="ph ph-arrow-right"></i></a>
+            </div>
+            <div class="task-list-compact">
+                {% if today_tasks %}
+                    {% for task in today_tasks %}
+                    <div class="task-item {% if task.is_completed %}completed{% endif %}">
+                        <div class="task-checkbox {% if task.is_completed %}checked{% endif %}" onclick="toggleTask({{ task.id }})">
+                            {% if task.is_completed %}<i class="ph ph-check"></i>{% endif %}
+                        </div>
+                        <div class="task-content">
+                            <div class="task-title">{{ task.title }}</div>
+                            <div class="task-meta">
+                                <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                                {% if task.category %}<span style="color:{{ task.category.color }}"><i class="ph ph-tag"></i> {{ task.category.name }}</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="ph ph-coffee"></i>
+                        <p>No tasks due today. Enjoy your day!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.3s; opacity:0;">
+            <div class="section-header-row">
+                <h3 class="section-title-sm"><i class="ph ph-clock-counter-clockwise" style="color:#3B82F6"></i> Recent Activity</h3>
+            </div>
+            <div class="activity-list">
+                {% if recent_completed %}
+                    {% for task in recent_completed %}
+                    <div class="activity-item">
+                        <div class="activity-icon done"><i class="ph ph-check"></i></div>
+                        <div class="activity-content">
+                            <div class="activity-text">Completed "{{ task.title[:30] }}"</div>
+                            <div class="activity-time">{{ task.completed_at.strftime('%b %d, %H:%M') if task.completed_at else '' }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="ph ph-hourglass"></i>
+                        <p>No recent activity yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 5: Upcoming Deadlines -->
+    <div class="card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.35s; opacity:0;">
+        <div class="section-header-row">
+            <h3 class="section-title-sm"><i class="ph ph-clock" style="color:#EF4444"></i> Upcoming Deadlines (Next 3 Days)</h3>
+            <a href="{{ url_for('calendar') }}" class="section-link">Calendar <i class="ph ph-arrow-right"></i></a>
+        </div>
+        {% if upcoming %}
+            <div style="display:flex; gap:0.8rem; flex-wrap:wrap;">
+                {% for task in upcoming %}
+                <div class="deadline-item">
+                    <div class="deadline-date">
+                        <div class="deadline-day">{{ task.due_date.strftime('%d') }}</div>
+                        <div class="deadline-month">{{ task.due_date.strftime('%b') }}</div>
+                    </div>
+                    <div class="deadline-info">
+                        <div class="deadline-title">{{ task.title[:25] }}{% if task.title|length > 25 %}...{% endif %}</div>
+                        <div class="deadline-meta">
+                            {% set days = task.days_until_due() %}
+                            {% if days == 0 %}<span style="color:#EF4444">Due today</span>
+                            {% elif days == 1 %}<span style="color:#F59E0B">Due tomorrow</span>
+                            {% else %}Due in {{ days }} days{% endif %}
+                        </div>
+                    </div>
+                    <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="ph ph-check-circle" style="color:#10B981"></i>
+                <p>No upcoming deadlines. You're all caught up!</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- ROW 6: Category Donut + Weekly Chart -->
+    <div class="two-col-grid">
+        <div class="card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.4s; opacity:0;">
+            <div class="section-header-row">
+                <h3 class="section-title-sm"><i class="ph ph-chart-pie-slice" style="color:#7C3AED"></i> By Category</h3>
+            </div>
+            <div class="donut-container">
+                <div style="width:140px; height:140px;"><canvas id="categoryChart"></canvas></div>
+                <div class="donut-legend">
+                    {% for cat in category_data %}
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background:{{ cat.color }}"></span>
+                        <span>{{ cat.name }} ({{ cat.total }})</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.45s; opacity:0;">
+            <div class="section-header-row">
+                <h3 class="section-title-sm"><i class="ph ph-chart-bar" style="color:#3B82F6"></i> This Week</h3>
+            </div>
+            <div class="chart-container"><canvas id="weeklyChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- ROW 7: Quick Add -->
+    <div class="card" style="animation:fadeInUp 0.5s ease forwards; animation-delay:0.5s; opacity:0;">
+        <div class="section-header-row">
+            <h3 class="section-title-sm"><i class="ph ph-lightning" style="color:#F59E0B"></i> Quick Add</h3>
+        </div>
+        <form class="quick-add-form" onsubmit="quickAddTask(event)">
+            <div class="form-group" style="flex:2;">
+                <input type="text" class="form-input" id="quickTitle" placeholder="What needs to be done?" required>
+            </div>
+            <div class="form-group">
+                <select class="form-input" id="quickPriority">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <input type="date" class="form-input" id="quickDueDate">
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="ph ph-plus"></i> Add</button>
+        </form>
+    </div>
+</div>
+
+<script>
+var SLIDES = [
+    {
+        title_en: 'Work smarter, not harder',
+        title_zh: '聪明工作，而非拼命工作',
+        type: 'motivation',
+        bullets: ['Tackle your hardest task first', 'Break big tasks into small steps']
+    },
+    {
+        title_en: 'Did You Know?',
+        title_zh: '你知道吗？',
+        type: 'fact',
+        bullets: ['The 2-minute rule: if it takes < 2 min, do it now', 'Short breaks improve focus by 35%']
+    },
+    {
+        title_en: 'Plan your day, own your time',
+        title_zh: '规划你的一天，掌控你的时间',
+        type: 'motivation',
+        bullets: ['Write down 3 key tasks each morning', 'Time-block for focused work']
+    },
+    {
+        title_en: 'Pro Tips',
+        title_zh: '专业建议',
+        type: 'tips',
+        bullets: ['Group similar tasks together', 'Review progress at end of day']
+    },
+    {
+        title_en: 'Consistency wins',
+        title_zh: '坚持就是胜利',
+        type: 'motivation',
+        bullets: ['Start with the easiest task', 'Celebrate small wins daily']
+    }
+];
+
+var currentIdx = Math.floor(Math.random() * SLIDES.length);
+
+function renderSlide(idx) {
+    var s = SLIDES[idx];
+    var bulletsHtml = s.bullets.map(function(b) { return '<li><i class="ph ph-star"></i> ' + b + '</li>'; }).join('');
+    document.getElementById('motivationContent').innerHTML =
+        '<div class="motivation-title">' + s.title_en + '<span class="zh">' + s.title_zh + '</span></div>' +
+        '<ul class="motivation-tips">' + bulletsHtml + '</ul>';
+    document.querySelectorAll('.motivation-dot').forEach(function(dot, i) {
+        dot.classList.toggle('active', i === idx);
+    });
+}
+
+function nextSlide() { currentIdx = (currentIdx + 1) % SLIDES.length; renderSlide(currentIdx); }
+function prevSlide() { currentIdx = (currentIdx - 1 + SLIDES.length) % SLIDES.length; renderSlide(currentIdx); }
+
+var dotsContainer = document.getElementById('motivationDots');
+SLIDES.forEach(function(_, i) {
+    var dot = document.createElement('div');
+    dot.className = 'motivation-dot' + (i === currentIdx ? ' active' : '');
+    dot.onclick = function() { currentIdx = i; renderSlide(i); };
+    dotsContainer.appendChild(dot);
+});
+
+renderSlide(currentIdx);
+setInterval(nextSlide, 10000);
+
+document.addEventListener('DOMContentLoaded', function() {
+    new Chart(document.getElementById('categoryChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: {{ category_data | map(attribute='name') | list | tojson }},
+            datasets: [{
+                data: {{ category_data | map(attribute='total') | list | tojson }},
+                backgroundColor: {{ category_data | map(attribute='color') | list | tojson }},
+                borderWidth: 0,
+                hoverOffset: 6
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById('weeklyChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: {{ weekly_data | map(attribute='day') | list | tojson }},
+            datasets: [{
+                data: {{ weekly_data | map(attribute='count') | list | tojson }},
+                backgroundColor: 'rgba(124, 58, 237, 0.8)',
+                borderRadius: 6,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+});
+
+function quickAddTask(e) {
+    e.preventDefault();
+    var data = {
+        title: document.getElementById('quickTitle').value,
+        description: '',
+        priority: document.getElementById('quickPriority').value,
+        due_date: document.getElementById('quickDueDate').value ? document.getElementById('quickDueDate').value + 'T09:00' : null
+    };
+    fetch('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+    .then(function() { showToast('Task added!', 'success'); document.getElementById('quickTitle').value = ''; setTimeout(function() { location.reload(); }, 500); })
+    .catch(function() { showToast('Error adding task', 'error'); });
+}
+
+function toggleTask(taskId) {
+    fetch('/api/tasks/' + taskId + '/toggle', { method: 'POST' })
+    .then(function() { showToast('Task updated!', 'success'); setTimeout(function() { location.reload(); }, 300); });
+}
+</script>
+{% endblock %}

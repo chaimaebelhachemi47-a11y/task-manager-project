@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+
+{% block title %}Tasks - Task Manager{% endblock %}
+
+{% block content %}
+<style>
+    .tasks-page { max-width: 1000px; margin: 0 auto; padding: 1.5rem; animation: fadeIn 0.3s ease; }
+
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+
+    .page-title { font-size: 1.6rem; font-weight: 800; }
+
+    .filters-bar {
+        display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.2rem;
+        padding: 1rem; background: #fff; border-radius: 12px; border: 1px solid #E5E7EB;
+    }
+
+    .dark-mode .filters-bar { background: #1A1A2E; border-color: #2D2D44; }
+
+    .filters-bar .form-input { padding: 0.45rem 0.7rem; font-size: 0.85rem; }
+
+    .filter-group { display: flex; align-items: center; gap: 0.4rem; }
+
+    .filter-label { font-size: 0.8rem; color: #6B7280; font-weight: 600; }
+
+    .task-list { min-height: 200px; }
+
+    .task-item { animation: fadeInUp 0.3s ease forwards; }
+
+    .subtask-list {
+        margin-left: 3rem; margin-top: 0.3rem; padding: 0.5rem;
+        background: #F8F7FF; border-radius: 8px;
+    }
+
+    .dark-mode .subtask-list { background: #252540; }
+
+    .subtask-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; font-size: 0.85rem; }
+
+    .subtask-checkbox {
+        width: 16px; height: 16px; border: 2px solid #E5E7EB; border-radius: 4px;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+        font-size: 0.6rem; flex-shrink: 0;
+    }
+
+    .subtask-checkbox.checked { background: #10B981; border-color: #10B981; color: #fff; }
+
+    .subtask-title { flex: 1; }
+    .subtask-title.completed { text-decoration: line-through; color: #9CA3AF; }
+
+    .task-actions { display: flex; gap: 0.3rem; opacity: 0; transition: opacity 0.2s; }
+    .task-item:hover .task-actions { opacity: 1; }
+
+    .task-action-btn {
+        width: 30px; height: 30px; border-radius: 6px; border: none;
+        background: transparent; color: #6B7280; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: all 0.3s ease;
+    }
+
+    .task-action-btn:hover { background: #F3F4F6; color: #1F2937; }
+    .task-action-btn.delete:hover { background: #FEE2E2; color: #DC2626; }
+
+    .date-range-group { display: flex; align-items: center; gap: 0.3rem; }
+    .date-range-group .form-input { width: 130px; }
+
+    @media (max-width: 768px) {
+        .task-actions { opacity: 1; }
+    }
+</style>
+
+<div class="tasks-page">
+    <div class="page-header">
+        <h1 class="page-title"><i class="ph ph-list-checks" style="color:#7C3AED"></i> My Tasks</h1>
+        <a href="{{ url_for('export_csv') }}" class="btn btn-success btn-sm">
+            <i class="ph ph-download"></i> Export CSV
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+        <div class="filter-group" style="flex:2;">
+            <i class="ph ph-magnifying-glass" style="color:#9CA3AF"></i>
+            <input type="text" class="form-input" id="searchInput" placeholder="Search tasks..."
+                   value="{{ search }}" oninput="debouncedSearch()">
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Category</span>
+            <select class="form-input" id="categoryFilter" onchange="applyFilters()">
+                <option value="">All</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if category_filter == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Priority</span>
+            <select class="form-input" id="priorityFilter" onchange="applyFilters()">
+                <option value="">All</option>
+                <option value="High" {% if priority_filter == 'High' %}selected{% endif %}>High</option>
+                <option value="Medium" {% if priority_filter == 'Medium' %}selected{% endif %}>Medium</option>
+                <option value="Low" {% if priority_filter == 'Low' %}selected{% endif %}>Low</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Status</span>
+            <select class="form-input" id="statusFilter" onchange="applyFilters()">
+                <option value="">All</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+            </select>
+        </div>
+        <div class="filter-group date-range-group">
+            <span class="filter-label">Due</span>
+            <input type="date" class="form-input" id="dateFrom" value="{{ date_from }}" onchange="applyFilters()" title="From date">
+            <span style="color:#9CA3AF">&ndash;</span>
+            <input type="date" class="form-input" id="dateTo" value="{{ date_to }}" onchange="applyFilters()" title="To date">
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Sort</span>
+            <select class="form-input" id="sortBy" onchange="applyFilters()">
+                <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due Date</option>
+                <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
+                <option value="title" {% if sort_by == 'title' %}selected{% endif %}>Title</option>
+            </select>
+        </div>
+        {% if search or category_filter or priority_filter or status_filter or date_from or date_to %}
+        <div class="filter-group">
+            <a href="{{ url_for('tasks') }}" class="btn btn-sm" style="background:#F3F4F6; color:#6B7280;">
+                <i class="ph ph-x"></i> Clear filters
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Task List -->
+    <div class="task-list" id="taskList">
+        {% if tasks %}
+            {% for task in tasks %}
+            <div class="task-item {% if task.is_completed %}completed{% endif %}" data-task-id="{{ task.id }}">
+                <div class="task-checkbox {% if task.is_completed %}checked{% endif %}" onclick="toggleTask({{ task.id }})">
+                    {% if task.is_completed %}<i class="ph ph-check"></i>{% endif %}
+                </div>
+                <div class="task-content">
+                    <div class="task-title">{{ task.title }}</div>
+                    {% if task.description %}
+                    <div style="font-size:0.8rem; color:#6B7280; margin-top:0.15rem;">{{ task.description[:80] }}{% if task.description|length > 80 %}...{% endif %}</div>
+                    {% endif %}
+                    <div class="task-meta">
+                        <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                        {% if task.category %}<span style="color:{{ task.category.color }}"><i class="ph ph-tag"></i> {{ task.category.name }}</span>{% endif %}
+                        {% if task.due_date %}<span><i class="ph ph-calendar"></i> {{ task.due_date.strftime('%b %d') }}</span>{% endif %}
+                        {% if task.is_overdue %}<span style="color:#EF4444; font-weight:600;"><i class="ph ph-warning-circle"></i> Overdue</span>{% endif %}
+                        {% if task.subtasks %}<span style="color:#9CA3AF"><i class="ph ph-list-dashes"></i> {{ task.subtask_progress.completed }}/{{ task.subtask_progress.total }}</span>{% endif %}
+                    </div>
+
+                    {% if task.subtasks %}
+                    <div class="subtask-list">
+                        {% for st in task.subtasks %}
+                        <div class="subtask-item">
+                            <div class="subtask-checkbox {% if st.is_completed %}checked{% endif %}" onclick="toggleSubtask({{ st.id }}, event)">
+                                {% if st.is_completed %}<i class="ph ph-check"></i>{% endif %}
+                            </div>
+                            <span class="subtask-title {% if st.is_completed %}completed{% endif %}">{{ st.title }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="task-actions">
+                    <button class="task-action-btn" onclick="editTask({{ task.id }})" title="Edit"><i class="ph ph-pencil-simple"></i></button>
+                    <button class="task-action-btn delete" onclick="deleteTask({{ task.id }})" title="Delete"><i class="ph ph-trash"></i></button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i class="ph ph-clipboard-text"></i>
+                <p>No tasks found. Create your first task!</p>
+                <button class="btn btn-primary mt-2" onclick="openTaskModal()"><i class="ph ph-plus"></i> Add Task</button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+var searchTimeout;
+
+function debouncedSearch() {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(applyFilters, 300);
+}
+
+function applyFilters() {
+    var params = new URLSearchParams();
+    var search = document.getElementById('searchInput').value;
+    var category = document.getElementById('categoryFilter').value;
+    var priority = document.getElementById('priorityFilter').value;
+    var status = document.getElementById('statusFilter').value;
+    var dateFrom = document.getElementById('dateFrom').value;
+    var dateTo = document.getElementById('dateTo').value;
+    var sort = document.getElementById('sortBy').value;
+
+    if (search) params.set('search', search);
+    if (category) params.set('category', category);
+    if (priority) params.set('priority', priority);
+    if (status) params.set('status', status);
+    if (dateFrom) params.set('date_from', dateFrom);
+    if (dateTo) params.set('date_to', dateTo);
+    if (sort) params.set('sort', sort);
+
+    window.location.href = '/tasks?' + params.toString();
+}
+
+function toggleTask(taskId) {
+    fetch('/api/tasks/' + taskId + '/toggle', { method: 'POST' })
+        .then(function () { location.reload(); })
+        .catch(function () { showToast('Could not update task', 'error'); });
+}
+
+function toggleSubtask(subtaskId, event) {
+    event.stopPropagation();
+    fetch('/api/subtasks/' + subtaskId + '/toggle', { method: 'POST' })
+        .then(function () { location.reload(); })
+        .catch(function () { showToast('Could not update subtask', 'error'); });
+}
+
+function deleteTask(taskId) {
+    if (!confirmDelete('Are you sure you want to delete this task?')) return;
+    fetch('/api/tasks/' + taskId, { method: 'DELETE' })
+        .then(function () {
+            showToast('Task deleted', 'success');
+            setTimeout(function () { location.reload(); }, 300);
+        })
+        .catch(function () { showToast('Could not delete task', 'error'); });
+}
+
+// Note: editTask(taskId) is defined once, in static/js/app.js,
+// and is shared by every page (dashboard, tasks, calendar).
+</script>
+{% endblock %}
